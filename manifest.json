@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Vinted Relister",
-  "version": "0.1.0",
-  "description": "Adds a 'Relist' button on Vinted member pages to clone an item.",
+  "version": "0.2.0",
+  "description": "Safely relists Vinted items by creating and verifying the new listing before deleting the old one.",
   "permissions": ["webRequest", "storage"],
   "background": {
     "service_worker": "background.js"
@@ -78,7 +78,7 @@
         "https://www.vinted.co.uk/member/*",
         "https://www.vinted.com/member/*"
       ],
-      "js": ["content.js"],
+      "js": ["core.js", "content.js"],
       "run_at": "document_idle"
     }
   ]
