@@ -1,55 +1,33 @@
-# Vinted Relister
+# Vinted Relister (Safe Transactional Fork)
 
-Adds a “Relist” button on Vinted member pages to quickly clone an item across many Vinted country domains.
+Adds a **Relist** button on Vinted member wardrobe pages to safely republish active items across Vinted country domains without risking permanent deletion of your listing.
 
 ## What It Does
-- Injects a “Relist” button next to the “Booster” button on member wardrobe pages.
-- Downloads photos from the existing item, re-uploads them, and creates a new item with the same core fields (brand, size, category, price, etc.).
-- Works across multiple Vinted TLDs (.fr, .de, .it, .es, .com, …). The code derives API calls from the current page’s `location.origin`.
-
-## Important Warning
-- This extension deletes the original item before creating the clone (to truly “relist”). If creation fails for any reason (network issues, anti‑bot challenges, validation errors, etc.), your original item may be deleted without being recreated.
-- The script attempts to copy the deleted item’s data to your clipboard for recovery, but this is not guaranteed.
-- Use at your own risk. Test with a low‑importance item first. Consider manually saving key details before relisting.
+- Injects a **Relist** button below active **Bump / Booster** buttons (skipping sold/disabled items).
+- **Safe Create-First Workflow:**
+  1. Fetches and validates full editable listing details (refusing sold, reserved, closed, or incomplete listings).
+  2. Saves a local backup snapshot in `chrome.storage.local` before making any changes.
+  3. Downloads, re-encodes to clean JPEG (stripping EXIF and refreshing the image hash), and uploads **all** photos with retries — aborting cleanly if any photo fails.
+  4. **Publishes the new listing FIRST** (`POST /api/v2/item_upload/items`), refreshing CSRF automatically on 401/403 token expiration.
+  5. **Verifies the new listing exists and is active** on Vinted before touching the original item.
+  6. **Deletes the original listing LAST** — and if deletion fails, keeps your new listing live with a one-click **Retry Delete Old Listing** button (zero data loss).
 
 ## Supported Domains
-The manifest includes many Vinted country domains (FR, DE, IT, ES, PT, NL, BE, PL, CZ, SK, HU, RO, BG, LT, LV, EE, GR, SI, HR, IE, AT, CH, DK, SE, NO, FI, UK, COM). See `manifest.json` for the full list. Images are fetched from `images*.vinted.net` and `images*.vinted.com`.
+FR, DE, IT, ES, PT, NL, BE, PL, CZ, SK, HU, RO, BG, LT, LV, EE, GR, SI, HR, IE, AT, CH, DK, SE, NO, FI, CO.UK, COM. Images are fetched from `images*.vinted.net` and `images*.vinted.com`.
 
-## Install (Chrome / Edge)
-1. Open `chrome://extensions` (or `edge://extensions`).
-2. Enable “Developer mode”.
-3. Click “Load unpacked” and select this folder.
-4. After changes, click “Reload” on the extension.
-
-## Usage
-- Navigate to your Vinted member wardrobe page, e.g. `https://www.vinted.de/member/<id>`.
-- Find an item card that has a “Booster” button. A “Relist” button should appear below it.
-- Click “Relist”. The extension will:
-  1) Gather item details and photos
-  2) Delete the original item
-  3) Create a new item with the uploaded photos and copied fields
-- On success, the page refreshes.
-
-## Troubleshooting
-- 403 or anti‑bot challenge (Cloudflare/DataDome): refresh the page, disable ad/tracker blockers for Vinted, and try again. Heavy rate limiting can also cause failures.
-- “Relist” button doesn’t appear: ensure you’re on a supported country domain and on a member wardrobe page. Reload the page and the extension.
-- Photos fail to upload: network hiccups or CDN responses can fail intermittently—try again after a short pause.
-
-## How It Works (Technical)
-- `content.js` injects UI, reads the current page for CSRF when possible, and falls back to loading the new‑item page to extract the token. All API endpoints are built from `location.origin` to support any Vinted TLD.
-- `background.js` listens to outgoing API requests on supported Vinted domains to capture tokens like `x-csrf-token` and `x-anon-id` for reuse.
-- `manifest.json` enumerates supported domains for host permissions and content script matches.
+## Install (Opera GX / Chrome / Edge)
+1. Open `opera://extensions` (or `chrome://extensions` / `edge://extensions`).
+2. Enable **Developer mode**.
+3. Click **Load unpacked** and select `D:\dev\projects\vintedRelister` (the folder containing `manifest.json`).
+4. After edits, click **Reload** on the extension card and refresh your Vinted wardrobe tab.
 
 ## Permissions
-- `activeTab`, `scripting`: to inject the content script.
-- `webRequest`: to observe request headers (CSRF/anon id capture).
-- `storage`: to persist captured tokens between navigations.
+- `webRequest`: observes outgoing Vinted API request headers per origin to capture fresh `x-csrf-token` and `x-anon-id` headers.
+- `storage`: persists per-origin tokens and temporary relist backup snapshots.
 
-## Notes & Limitations
-- Site layout and APIs can change without notice, which may break the extension.
-- Anti‑bot systems may block some requests unpredictably.
-- The item deletion happens before creation to ensure a “fresh” relist; this is the core risk—please read the warning above.
+## Testing
+Run the automated test suite with Node.js:
 
-## Development
-- Edit files and click “Reload” on the extension in `chrome://extensions`.
-- To add another Vinted TLD, update both `host_permissions` and `content_scripts.matches` in `manifest.json`, and extend the URL filters in `background.js` if needed.
+```bash
+npm test
+```
