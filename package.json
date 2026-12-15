@@ -1,0 +1,9 @@
+{
+  "name": "vinted-relister",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Safe Vinted Relister browser extension with create-before-delete transactional relisting",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  }
+}
